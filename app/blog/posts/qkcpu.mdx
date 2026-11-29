@@ -305,7 +305,8 @@ This templated included everything to get started with the RAM macros.
 I intergrated them in my project using that.
 I was really happy that this repository was provided since otherwise I could not do it.
 Now I am using [these macros](https://github.com/google/globalfoundries-pdk-ip-gf180mcu_fd_ip_sram).
-Those macros worked perfectly.
+Those macros worked perfectly. I have used guidance of AI to help me solve some problems with macros. Most things are from the template or from me.
+
 
 
 ### The core
@@ -313,7 +314,6 @@ Those macros worked perfectly.
 This sounds like its a really big thing. The core is basically just a file that makes instances of every component to make them work together.
 Since I wrote testbenches already I knew how to connect everything properly. 
 
-INSERT BOX HERE
 
 ### GPIO
 
@@ -343,4 +343,138 @@ Addresses 0x70–0x77 are used for setting the duty value of the PWM pin (if set
 Adress 0x79 is used to set the PWM Period.
 If you don't know what PWM is and how it works I recommend you checking [PWM Wikipedia](https://en.wikipedia.org/wiki/Pulse-width_modulation)
 
+## Testing
 
+I've written two example programs to test my cpu. The programs are written in the assembly for my own ISA.
+
+Program 1:
+```asm
+LDI  R0, #20
+LDI  R1, #6
+ADD  R2, R0, R1
+SUB  R2, R2, R1
+AND  R2, R2, R1
+OR   R2, R2, R1
+XOR  R2, R2, R0
+NOT  R2, R2
+SHL  R2, R1
+SHR  R2, R2
+MOV  R3, R2
+OUT  R3
+STORE [48], R3
+LOAD  R0, [48]
+LDI   R1, #0x25
+LDI   R2, #0x5A
+STORE [R1], R2
+LOAD  R2, [R1]
+LDI  R1, #0
+JZ   21, R1
+LDI  R0, #0xEE
+JNZ  23, R2
+LDI  R0, #0xEE
+JMP  25
+LDI  R0, #0xEE
+CALL 30
+NOP
+IN   R1
+HALT
+LDI  R3, #0x77
+RET
+```
+This program just tests like almost all instructions without doing anything useful.
+(Math/Logic, Memory, branching and basic IO)
+It was a very good test to see if my cpu did what I wanted it to do.
+
+Program 2 was a bit more specific. It was to test the MMIO and PWM.
+
+```asm
+LDI  R1, #0
+LDI  R2, #0x70
+STORE [R2], R1
+LDI  R1, #64
+LDI  R2, #0x71
+STORE [R2], R1
+LDI  R1, #128
+LDI  R2, #0x72
+STORE [R2], R1
+LDI  R1, #192
+LDI  R2, #0x73
+STORE [R2], R1
+LDI  R1, #255
+LDI  R2, #0x74
+STORE [R2], R1
+LDI  R1, #2
+LDI  R2, #0x60
+STORE [R2], R1
+LDI  R2, #0x61
+STORE [R2], R1
+LDI  R2, #0x62
+STORE [R2], R1
+LDI  R2, #0x63
+STORE [R2], R1
+LDI  R2, #0x64
+STORE [R2], R1
+LDI  R1, #3
+LDI  R2, #0x65
+STORE [R2], R1
+LDI  R1, #1
+LDI  R2, #0x66
+STORE [R2], R1
+LDI  R1, #0
+LDI  R2, #0x67
+STORE [R2], R1
+LOAD  R3, [R2]
+HALT
+```
+
+This program starts by initializing 5 (0-4) of the bidirectional pins for PWM output.
+All on different duty cycles (approx. 0%, 25%, 50%, 75% and 100%)
+I set pin 5 to an output and I set it high.
+Pin 6 is the same as pin 5 but with a low signal.
+Why is this useful? It just tests things, no one can do something with a infinetely high or low signal.
+After that I set pin 1 to an input and I read back from it.
+You might ask why do I use STORE? The MMIO listens for specific memory addresses, that way I can control IO with memory.
+Both programs combined test the whole cpu.
+
+I have a GTKwave waveform view from both programs combined, you can see the loading process 2 times.
+The programs are executed in order. So first program 1 and then program 2.
+
+![Instruction Decoder](/images/qkcpu/gtkwave.png)
+
+## FPGA Testing
+
+Saad had given us a link to test our cpu if the FPGA did not arrive yet.
+I have done this before requesting one. I have executed both programs that I discussed.
+I was supprised that this worked! That means it _should_ work on the real ASIC. 
+I will see that eventually...
+
+
+
+## My overal look on the project
+
+I have learned a lot about logic, verilog and how it is to work on the edge of hardware and software.
+Making my own cpu confronted me with logical problems, concerns for production and just a whole different view on microchips.
+I failed a lot and retried until I got it right. RAM was a real challenge for me, it was so fragile that I got stuck on it for so long.
+I've coded on the project for 15 hours atleast and it was well worth it. I exclude the researching and learning, that took a long time as well.
+
+## What I can do better next time
+
+When I am stuck and desperate don't use AI to try to fix your problems, it ruins the fun and it makes things worse.
+I had to reset to a point before I used it to continue because it didn't work and I didn't understand it.
+Also I would love to start earlier next time, I did not see the YSWS soon enough.
+
+
+## AI declaration
+
+I have used the help of AI to test if I understand the verilog syntax properly beforehand.
+While coding autocompletions were used rarely and the actual code has been written by me.
+The weird power pin issue that I asked about on slack was also fixed by a script from an AI model.
+I have only used AI when there was really no proper option and I had asked already.
+It also helped me with some python syntax I got stuck at.
+
+
+## A big thank you
+
+Thanks for giving me a chance to get a microchip. Normally I wouldn't be able to do that.
+It made things possible that normally just aren't available to me.
+Special thanks to Kyle, Saad and opilitethesmartdev.
